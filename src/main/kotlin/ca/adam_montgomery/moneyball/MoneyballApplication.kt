@@ -56,6 +56,12 @@ class APIInterface(private val statsAPI: StatsApiWrapper, private val statcastAP
 		return sched
 	}
 
+	@GetMapping("are-you-happy")
+	fun gameStatcast(): String {
+		print("hit health check :)")
+		return "happy!"
+	}
+
 	@GetMapping("statcast-game={gamePk}")
 	fun gameStatcast(@PathVariable gamePk: Int): StatcastGame? {
 		print("hit get data for game $gamePk")
