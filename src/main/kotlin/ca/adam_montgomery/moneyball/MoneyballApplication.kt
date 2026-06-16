@@ -33,7 +33,7 @@ class CorsConfig : WebMvcConfigurer {
 				"http://localhost:5173",
 				"https://aquinnmo.github.io",
 			)
-			.allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
+			.allowedMethods("HEAD", "GET", "POST", "PUT", "DELETE", "OPTIONS")
 			.allowedHeaders("Authorization", "Content-Type")
 			.allowCredentials(true)
 			.maxAge(86400)
