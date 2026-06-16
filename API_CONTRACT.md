@@ -58,6 +58,28 @@ Returns enriched and processed game data including advanced metrics (xBA, wOBA, 
     *   `gamePk`: The unique identifier for the MLB game.
 *   **Response Body:** `ProcessedGame` object (see [Data Structures](#processedgame))
 
+### 7. Process and Persist Game Data
+Processes a game the same way as `/game={gamePk}`, then stores the game, team, batter, and pitcher stat rows in Supabase for persistent storage.
+
+*   **URL:** `/game={gamePk}/persist`
+*   **Method:** `POST`
+*   **Path Parameters:**
+    *   `gamePk`: The unique identifier for the MLB game.
+*   **Persistence Target:**
+    *   `game_stats`
+    *   `team_game_stats`
+    *   `player_game_stats`
+    *   Rows for the 2026 season route into the `"2026_game_stats"`, `"2026_team_stats"`, and `"2026_player_stats"` partitions.
+*   **Behavior:**
+    *   Reprocesses the game from MLB Stats API, Baseball Savant Statcast JSON, and Baseball Savant CSV data.
+    *   Upserts the game row.
+    *   Replaces existing team and player stat rows for that `(season, gamePk)` so repeated calls are idempotent.
+*   **Response Body:** `PersistedGameResponse` object (see [Data Structures](#persistedgameresponse))
+*   **Failure Modes:**
+    *   `404` when MLB or Statcast data is unavailable for the game.
+    *   `503` when Supabase database credentials are not configured.
+    *   `502` when the database write fails.
+
 ---
 
 ## Data Structures
@@ -170,6 +192,19 @@ Comprehensive game data with advanced metrics.
   "batters": [ "Batter objects" ],
   "pitchers": [ "Pitcher objects" ],
   "summary": "GameSummary object"
+}
+```
+
+### PersistedGameResponse
+Result returned after a processed game is persisted to Supabase.
+```json
+{
+  "season": "number",
+  "gamePk": "number",
+  "gameRowsStored": "number",
+  "teamRowsStored": "number",
+  "playerRowsStored": "number",
+  "game": "ProcessedGame object"
 }
 ```
 

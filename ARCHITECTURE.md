@@ -24,4 +24,5 @@ All structured data transfers exist in:
 - `AI.md` - High-level operational conceptual model (The "what").
 - `.instructions.md` - Coding guidelines and guardrails for agents (The "how").
 - `API_CONTRACT.md` - The exact structure of available REST API endpoints and data shapes.
+- `DATABASE.md` - Supabase project metadata, credential rules, schema workflow, RLS expectations, and database verification checklist.
 - `IMPLEMENTATION_PLAN.md` - Historical roadmap for how the project was structured for AI agents.
