@@ -37,6 +37,36 @@ Run the REST API as a containerized server on port `8080`:
 docker run --rm -p 8080:8080 moneyball-spring:latest
 ```
 
+### 2.2 Supabase Setup
+
+This repository is scoped to the Supabase `Moneyball` project:
+
+- Project ref: `skerwftcioihhiotsyjd`
+- API URL: `https://skerwftcioihhiotsyjd.supabase.co`
+- Database host: `db.skerwftcioihhiotsyjd.supabase.co`
+
+The project includes `.mcp.json` for Supabase MCP access. Authenticate the
+Supabase connector in your agent, then reload the session before using Supabase
+tools.
+
+For local runtime configuration, start from the checked-in template:
+
+```bash
+cp .env.example .env
+```
+
+Fill `.env` with local-only keys or database credentials when application code
+actually needs Supabase. Do not commit `.env` or real Supabase secrets.
+
+The persistence endpoint `POST /game={gamePk}/persist` requires either
+`SUPABASE_DB_URL` or `SUPABASE_DB_HOST` plus `SUPABASE_DB_PASSWORD`. The app
+uses these only when that endpoint is called, so local read-only development can
+still run without database credentials.
+
+Database handling rules live in `DATABASE.md`. Read that file before adding
+schema migrations, RLS policies, database credentials, or direct Supabase API
+usage.
+
 ### 3. Testing
 Before proposing a final code change to the user, ensure it compiles and tests currently pass:
 ```bash

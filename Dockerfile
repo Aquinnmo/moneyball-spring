@@ -13,4 +13,4 @@ WORKDIR /app
 COPY --from=build /home/gradle/project/app.jar app.jar
 
 EXPOSE 8080
-ENTRYPOINT ["java", "-jar", "/app/app.jar"]
+ENTRYPOINT ["java", "-XX:TieredStopAtLevel=1", "-XX:+UseSerialGC", "-Ddebug=false", "-Dlogging.level.root=INFO", "-jar", "/app/app.jar"]

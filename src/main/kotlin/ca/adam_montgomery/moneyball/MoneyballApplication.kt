@@ -12,9 +12,11 @@ import org.springframework.format.annotation.DateTimeFormat
 import org.springframework.http.HttpStatus
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
+import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.servlet.config.annotation.CorsRegistry
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer
+import java.sql.SQLException
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -46,7 +48,11 @@ fun main(args: Array<String>) {
 }
 
 @RestController
-class APIInterface(private val statsAPI: StatsApiWrapper, private val statcastAPI: StatcastWrapper) {
+class APIInterface(
+	private val statsAPI: StatsApiWrapper,
+	private val statcastAPI: StatcastWrapper,
+	private val gameStatsRepository: GameStatsRepository? = null,
+) {
 	@GetMapping("today-schedule")
 	fun todaySchedule(): Schedule? {
 		print("hit today's schedule endpoint\n")
@@ -70,6 +76,26 @@ class APIInterface(private val statsAPI: StatsApiWrapper, private val statcastAP
 
 	@GetMapping("game={gamePk}")
 	fun getGame(@PathVariable gamePk: Int) : ProcessedGame {
+		return processGameForGamePk(gamePk)
+	}
+
+	@PostMapping("game={gamePk}/persist")
+	fun persistGame(@PathVariable gamePk: Int): PersistedGameResponse {
+		val repository = gameStatsRepository
+			?: throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Supabase persistence is not configured.")
+
+		try {
+			repository.requireConfigured()
+			val game = processGameForGamePk(gamePk)
+			return repository.save(game)
+		} catch (ex: IllegalStateException) {
+			throw ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, ex.message, ex)
+		} catch (ex: SQLException) {
+			throw ResponseStatusException(HttpStatus.BAD_GATEWAY, "Unable to persist game stats to Supabase.", ex)
+		}
+	}
+
+	private fun processGameForGamePk(gamePk: Int): ProcessedGame {
 		println("getting game data for $gamePk")
 		val statcastData = statcastAPI.getGameData(gamePk)
 			?: throw ResponseStatusException(HttpStatus.NOT_FOUND, "No Statcast data found for game $gamePk")

@@ -4,6 +4,7 @@ import org.junit.jupiter.api.Test
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath
 import org.springframework.test.web.servlet.result.MockMvcResultMatchers.status
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -35,6 +36,15 @@ class ApiExceptionHandlerTests {
             .andExpect(jsonPath("$.status").value(404))
             .andExpect(jsonPath("$.title").value("Not Found"))
             .andExpect(jsonPath("$.detail").value("No Statcast data found for game 123"))
+    }
+
+    @Test
+    fun `persist game without repository returns service unavailable`() {
+        mockMvc.perform(post("/game=123/persist"))
+            .andExpect(status().isServiceUnavailable)
+            .andExpect(jsonPath("$.status").value(503))
+            .andExpect(jsonPath("$.title").value("Service Unavailable"))
+            .andExpect(jsonPath("$.detail").value("Supabase persistence is not configured."))
     }
 
     @Test
