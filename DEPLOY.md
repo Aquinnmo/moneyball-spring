@@ -9,10 +9,12 @@ sudo usermod -aG docker $USER
 ```
 Log out and back in for the group change to apply.
 
-## 2. Get the code
+## 2. Get the deploy files
+No repo clone needed — the image is pulled prebuilt from GHCR. Just grab the two compose files:
 ```bash
-git clone <this-repo-url>
-cd moneyball
+mkdir moneyball-deploy && cd moneyball-deploy
+curl -O https://raw.githubusercontent.com/Aquinnmo/moneyball-spring/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/Aquinnmo/moneyball-spring/main/.env.example
 ```
 
 ## 3. Create the Cloudflare Tunnel
@@ -29,9 +31,19 @@ Paste the tunnel token into `.env` as `TUNNEL_TOKEN=...`.
 
 ## 5. Start it
 ```bash
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
-First build compiles the JAR inside the image — takes a few minutes on a Pi.
+Pulls the prebuilt `arm64` image from GHCR — no compiling on the Pi.
+
+If `docker compose pull` fails with a permission/manifest error, the GHCR package is still private (first push defaults to private). Go to **github.com/Aquinnmo/moneyball-spring → Packages → moneyball-spring → Package settings** and set visibility to Public, or `docker login ghcr.io` on the Pi with a PAT that has `read:packages`.
+
+## 5b. Updating later
+```bash
+docker compose pull
+docker compose up -d
+```
+Every push to `main` rebuilds the image via GitHub Actions (`.github/workflows/docker-publish.yml`); re-running the pull above grabs the new `latest` tag.
 
 ## 6. Verify
 ```bash
