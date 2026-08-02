@@ -1,7 +1,9 @@
 package ca.adam_montgomery.moneyball
 
+import ca.adam_montgomery.moneyball.structures.ExpectedStandings
 import ca.adam_montgomery.moneyball.structures.ProcessedGame
 import ca.adam_montgomery.moneyball.structures.Team
+import ca.adam_montgomery.moneyball.structures.TeamStandingLine
 import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.stereotype.Repository
 import org.springframework.transaction.annotation.Transactional
@@ -32,6 +34,37 @@ fun expectedWinnerTeamId(homeExpWin: Double?, homeTeamId: Int, awayTeamId: Int, 
         homeExpWin != null && homeExpWin < 0.5 -> awayTeamId
         else -> actualWinnerTeamId(homeTeamId, awayTeamId, homeRuns, awayRuns)
     }
+
+/** Discrete per-team aggregation over a season's games; expected winner is read from the stored column. */
+fun buildExpectedStandings(season: Int, games: List<GameRow>): ExpectedStandings {
+    data class Tally(var gamesPlayed: Int = 0, var wins: Int = 0, var expectedWins: Int = 0)
+
+    val byTeam = mutableMapOf<Int, Tally>()
+    for (game in games) {
+        for (teamId in listOf(game.homeTeamId, game.awayTeamId)) {
+            val tally = byTeam.getOrPut(teamId) { Tally() }
+            tally.gamesPlayed++
+            if (game.winnerTeamId == teamId) tally.wins++
+            if (game.expectedWinnerTeamId == teamId) tally.expectedWins++
+        }
+    }
+
+    val teams = byTeam.map { (teamId, tally) ->
+        TeamStandingLine(
+            teamId = teamId,
+            gamesPlayed = tally.gamesPlayed,
+            wins = tally.wins,
+            losses = tally.gamesPlayed - tally.wins,
+            winPct = if (tally.gamesPlayed > 0) tally.wins.toDouble() / tally.gamesPlayed else 0.0,
+            expectedWins = tally.expectedWins,
+            expectedLosses = tally.gamesPlayed - tally.expectedWins,
+            expectedWinPct = if (tally.gamesPlayed > 0) tally.expectedWins.toDouble() / tally.gamesPlayed else 0.0,
+            luck = tally.wins - tally.expectedWins,
+        )
+    }.sortedByDescending { it.expectedWins }
+
+    return ExpectedStandings(season = season, teams = teams)
+}
 
 @Repository
 class GameRepository(private val jdbcTemplate: JdbcTemplate, private val objectMapper: ObjectMapper) {

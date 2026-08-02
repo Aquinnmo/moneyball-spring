@@ -1,5 +1,6 @@
 package ca.adam_montgomery.moneyball
 
+import ca.adam_montgomery.moneyball.structures.ExpectedStandings
 import ca.adam_montgomery.moneyball.structures.ProcessedGame
 import ca.adam_montgomery.moneyball.structures.Schedule
 import ca.adam_montgomery.moneyball.structures.StatcastGame
@@ -48,7 +49,18 @@ fun main(args: Array<String>) {
 }
 
 @RestController
-class APIInterface(private val statsAPI: StatsApiWrapper, private val statcastAPI: StatcastWrapper) {
+class APIInterface(
+	private val statsAPI: StatsApiWrapper,
+	private val statcastAPI: StatcastWrapper,
+	private val gameRepository: GameRepository,
+) {
+	@GetMapping("expected-standings")
+	fun expectedStandings(): ExpectedStandings = expectedStandingsForYear(LocalDate.now().year)
+
+	@GetMapping("expected-standings/{year}")
+	fun expectedStandingsForYear(@PathVariable year: Int): ExpectedStandings =
+		buildExpectedStandings(year, gameRepository.gamesForSeason(year))
+
 	@GetMapping("today-schedule")
 	fun todaySchedule(): Schedule? {
 		print("hit today's schedule endpoint\n")
