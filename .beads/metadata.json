@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "moneyball_spring",
+  "project_id": "a2784b3b-8836-44d3-a606-cb2ce215f023"
+}
