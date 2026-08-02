@@ -14,6 +14,7 @@ private fun testApiInterface() = APIInterface(
     StatsApiWrapper(RestTemplate()),
     StatcastWrapper(RestTemplate()),
     GameRepository(JdbcTemplate(DriverManagerDataSource("jdbc:postgresql://unused:5432/unused")), JsonMapper.builder().build()),
+    SavantLeaderboardWrapper(RestTemplate()),
 )
 
 @SpringBootTest(properties = ["spring.sql.init.mode=never"])

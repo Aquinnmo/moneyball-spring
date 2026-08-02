@@ -3,9 +3,13 @@ package ca.adam_montgomery.moneyball
 import ca.adam_montgomery.moneyball.structures.ExpectedStandings
 import ca.adam_montgomery.moneyball.structures.ProcessedGame
 import ca.adam_montgomery.moneyball.structures.Schedule
+import ca.adam_montgomery.moneyball.structures.SeasonBatterLine
+import ca.adam_montgomery.moneyball.structures.SeasonPitcherLine
+import ca.adam_montgomery.moneyball.structures.SeasonTeamLine
 import ca.adam_montgomery.moneyball.structures.StatcastGame
 import ca.adam_montgomery.moneyball.structures.Team
 import ca.adam_montgomery.moneyball.structures.TeamWrapper
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
 import org.springframework.context.annotation.Configuration
@@ -53,6 +57,7 @@ class APIInterface(
 	private val statsAPI: StatsApiWrapper,
 	private val statcastAPI: StatcastWrapper,
 	private val gameRepository: GameRepository,
+	private val savantAPI: SavantLeaderboardWrapper,
 ) {
 	@GetMapping("expected-standings")
 	fun expectedStandings(): ExpectedStandings = expectedStandingsForYear(LocalDate.now().year)
@@ -60,6 +65,18 @@ class APIInterface(
 	@GetMapping("expected-standings/{year}")
 	fun expectedStandingsForYear(@PathVariable year: Int): ExpectedStandings =
 		buildExpectedStandings(year, gameRepository.gamesForSeason(year))
+
+	@GetMapping("season/{year}/batters")
+	fun seasonBatters(@PathVariable year: Int, @RequestParam(required = false) min: String?): List<SeasonBatterLine> =
+		savantAPI.batters(year, min ?: "q")
+
+	@GetMapping("season/{year}/pitchers")
+	fun seasonPitchers(@PathVariable year: Int, @RequestParam(required = false) min: String?): List<SeasonPitcherLine> =
+		savantAPI.pitchers(year, min ?: "q")
+
+	@GetMapping("season/{year}/teams")
+	fun seasonTeams(@PathVariable year: Int, @RequestParam(required = false) min: String?): List<SeasonTeamLine> =
+		savantAPI.teams(year, min ?: "q")
 
 	@GetMapping("today-schedule")
 	fun todaySchedule(): Schedule? {

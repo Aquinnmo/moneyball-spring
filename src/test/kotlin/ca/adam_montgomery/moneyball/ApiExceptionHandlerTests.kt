@@ -13,8 +13,9 @@ class ApiExceptionHandlerTests {
     private val statsApi = mock(StatsApiWrapper::class.java)
     private val statcastApi = mock(StatcastWrapper::class.java)
     private val gameRepository = mock(GameRepository::class.java)
+    private val savantApi = mock(SavantLeaderboardWrapper::class.java)
     private val mockMvc = MockMvcBuilders
-        .standaloneSetup(APIInterface(statsApi, statcastApi, gameRepository))
+        .standaloneSetup(APIInterface(statsApi, statcastApi, gameRepository, savantApi))
         .setControllerAdvice(ApiExceptionHandler())
         .build()
 
