@@ -58,6 +58,55 @@ Returns enriched and processed game data including advanced metrics (xBA, wOBA, 
     *   `gamePk`: The unique identifier for the MLB game.
 *   **Response Body:** `ProcessedGame` object (see [Data Structures](#processedgame))
 
+### 7. Get Expected Standings (Current Season)
+Discrete expected-vs-actual standings, aggregated from every processed game stored in Postgres for the current calendar year. Equivalent to `/expected-standings/{currentYear}`.
+
+*   **URL:** `/expected-standings`
+*   **Method:** `GET`
+*   **Response Body:** `ExpectedStandings` object (see [Data Structures](#expectedstandings))
+
+### 8. Get Expected Standings (By Year)
+Same as above for a specific season.
+
+*   **URL:** `/expected-standings/{year}`
+*   **Method:** `GET`
+*   **Path Parameters:**
+    *   `year`: Season year, e.g. `2025`.
+*   **Response Body:** `ExpectedStandings` object (see [Data Structures](#expectedstandings))
+
+### 9. Get Season Batter Leaderboard
+Season-long expected-vs-actual batting leaderboard straight from Baseball Savant's `expected_statistics` CSV (batter, `bip` filter). Cached in-process for 6 hours.
+
+*   **URL:** `/season/{year}/batters`
+*   **Method:** `GET`
+*   **Path Parameters:**
+    *   `year`: Season year, e.g. `2024`.
+*   **Query Parameters:**
+    *   `min` (optional): Savant's minimum-sample-size filter, e.g. `q` (qualified, default) or a raw batted-ball-event count.
+*   **Response Body:** List of `SeasonBatterLine` objects (see [Data Structures](#seasonbatterline))
+
+### 10. Get Season Pitcher Leaderboard
+Same as batters, plus ERA vs. xERA.
+
+*   **URL:** `/season/{year}/pitchers`
+*   **Method:** `GET`
+*   **Path Parameters:**
+    *   `year`: Season year.
+*   **Query Parameters:**
+    *   `min` (optional): Same as above, default `q`.
+*   **Response Body:** List of `SeasonPitcherLine` objects (see [Data Structures](#seasonpitcherline))
+
+### 11. Get Season Team Leaderboard
+Merges Savant's `batter-team` and `pitcher-team` CSVs by team abbreviation.
+
+*   **URL:** `/season/{year}/teams`
+*   **Method:** `GET`
+*   **Path Parameters:**
+    *   `year`: Season year.
+*   **Query Parameters:**
+    *   `min` (optional): Same as above, default `q`.
+*   **Response Body:** List of `SeasonTeamLine` objects (see [Data Structures](#seasonteamline))
+
 ---
 
 ## Data Structures
@@ -530,6 +579,84 @@ Expected offensive production allowed by a pitcher or pitching staff.
 - `expWinBat` compares the two teams' quality-adjusted offensive expected runs only.
 - `expWinPitch` compares the two teams' quality-adjusted pitching prevention only.
 - `contactAllowed` is the pitcher's or team's opponent batted-ball quality profile.
+
+### ExpectedStandings
+```json
+{
+  "season": "number",
+  "teams": [ "TeamStandingLine objects" ]
+}
+```
+
+#### TeamStandingLine object
+Discrete counting rule: `homeExpWin > 0.5` is an expected win for the home team, `< 0.5` for the away team; a `0.5` tie or a `null` `homeExpWin` (unprocessed/edge-case games) goes to the actual winner. `luck = wins - expectedWins`.
+```json
+{
+  "teamId": "number",
+  "gamesPlayed": "number",
+  "wins": "number",
+  "losses": "number",
+  "winPct": "number",
+  "expectedWins": "number",
+  "expectedLosses": "number",
+  "expectedWinPct": "number",
+  "luck": "number"
+}
+```
+
+### SeasonBatterLine
+```json
+{
+  "playerId": "number",
+  "name": "string (\"Last, First\")",
+  "year": "number",
+  "pa": "number",
+  "bip": "number (balls in play)",
+  "ba": "number",
+  "estBa": "number",
+  "baMinusEstBaDiff": "number",
+  "slg": "number",
+  "estSlg": "number",
+  "slgMinusEstSlgDiff": "number",
+  "woba": "number",
+  "estWoba": "number",
+  "wobaMinusEstWobaDiff": "number"
+}
+```
+
+### SeasonPitcherLine
+Same shape as `SeasonBatterLine` plus:
+```json
+{
+  "era": "number",
+  "xEra": "number",
+  "eraMinusXEraDiff": "number"
+}
+```
+
+### SeasonTeamLine
+Batting rates come from Savant's `batter-team` CSV; `era`/`xEra`/`eraMinusXEraDiff` are sourced from the `pitcher-team` CSV and are currently always `null` because that Savant leaderboard does not publish team-level ERA (only the per-pitcher leaderboard does).
+```json
+{
+  "team": "string (e.g. \"Dodgers\")",
+  "teamAbbreviation": "string | null (e.g. \"LAD\")",
+  "year": "number",
+  "pa": "number",
+  "bip": "number",
+  "ba": "number",
+  "estBa": "number",
+  "baMinusEstBaDiff": "number",
+  "slg": "number",
+  "estSlg": "number",
+  "slgMinusEstSlgDiff": "number",
+  "woba": "number",
+  "estWoba": "number",
+  "wobaMinusEstWobaDiff": "number",
+  "era": "number | null",
+  "xEra": "number | null",
+  "eraMinusXEraDiff": "number | null"
+}
+```
 
 ### StatcastGame
 Raw data from Baseball Savant.

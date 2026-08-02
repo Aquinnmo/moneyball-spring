@@ -23,18 +23,27 @@ In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels**
 2. Add a **Public Hostname**: subdomain `api`, domain `adam-montgomery.ca` → Service type `HTTP`, URL `app:8080`.
    (This auto-creates the DNS CNAME — no manual DNS edit needed.)
 
-## 4. Configure the token
+## 4. Configure the token and database
 ```bash
 cp .env.example .env
 ```
-Paste the tunnel token into `.env` as `TUNNEL_TOKEN=...`.
+Paste the tunnel token into `.env` as `TUNNEL_TOKEN=...`, and set `POSTGRES_PASSWORD` (also `POSTGRES_DB`/`POSTGRES_USER` if you want non-default names). The compose file's `postgres` service uses these to create the database on first boot; `app` picks up matching `SPRING_DATASOURCE_*` env automatically.
+
+Optional ingestion knobs (defaults shown; only set these if you need something other than the default throttle/behavior):
+```
+INGEST_ENABLED=true        # set false to disable backfill/top-up entirely (e.g. local dev)
+INGEST_DELAY_MS=8000       # ms slept between games during a backfill/top-up run
+SEASON_START_DATE=         # override the auto-detected regular-season start date (YYYY-MM-DD)
+```
 
 ## 5. Start it
 ```bash
 docker compose pull
 docker compose up -d
 ```
-Pulls the prebuilt `arm64` image from GHCR — no compiling on the Pi.
+Pulls the prebuilt `arm64` image from GHCR — no compiling on the Pi. `postgres` starts first (named volume `pgdata`, survives container recreation/reboot); `app` waits for its healthcheck (`depends_on: condition: service_healthy`) before starting, then creates the schema itself on boot (`schema.sql`, idempotent).
+
+On first boot, `app` kicks off a background backfill of every missing regular-season final for the current year. At the default `INGEST_DELAY_MS=8000` (~3 upstream calls per game, one game every ~8s) a full season backfill takes roughly 5.5 hours. It's single-threaded and rate-limit-safe by design — never reduce the delay to parallelize, that defeats the point. Progress persists as it goes (keyed by `game_pk`), so a restart mid-backfill just resumes; watch `docker compose logs -f app` for pacing and any backoff/abort messages.
 
 If `docker compose pull` fails with a permission/manifest error, the GHCR package is still private (first push defaults to private). Go to **github.com/Aquinnmo/moneyball-spring → Packages → moneyball-spring → Package settings** and set visibility to Public, or `docker login ghcr.io` on the Pi with a PAT that has `read:packages`.
 
