@@ -59,8 +59,8 @@ class SavantLeaderboardWrapperTests {
             "\"Dodgers\",\"LAD\",\"2024\",\"6255\",\"4247\",0.258,0.252,0.006,0.446,0.444,0.002,0.337,0.338,-0.001\n"
         val pitcherTeamCsv = "﻿\"team\",\"team_id\",\"year\",\"pa\",\"bip\",\"ba\",\"est_ba\"," +
             "\"est_ba_minus_ba_diff\",\"slg\",\"est_slg\",\"est_slg_minus_slg_diff\",\"woba\",\"est_woba\"," +
-            "\"est_woba_minus_woba_diff\",\"era\",\"xera\",\"era_minus_xera_diff\"\n" +
-            "\"Dodgers\",\"LAD\",\"2024\",\"6100\",\"4100\",0.24,0.24,0,0.4,0.4,0,0.3,0.3,0,\"3.50\",\"3.75\",\"-0.25\"\n"
+            "\"est_woba_minus_woba_diff\"\n" +
+            "\"Dodgers\",\"LAD\",\"2024\",\"6100\",\"4100\",0.24,0.231,0.009,0.4,0.39,0.01,0.3,0.29,0.01\n"
 
         val teams = wrapper.parseTeamCsv(batterTeamCsv, pitcherTeamCsv, 2024)
 
@@ -69,7 +69,10 @@ class SavantLeaderboardWrapperTests {
         assertEquals("Dodgers", t.team)
         assertEquals("LAD", t.teamAbbreviation)
         assertEquals(0.258, t.ba, 0.0001) // batting rates come from batter-team
-        assertEquals(3.50, t.era!!, 0.0001) // era comes from pitcher-team
-        assertEquals(3.75, t.xEra!!, 0.0001)
+        assertEquals(6255, t.pa)
+        assertEquals(0.24, t.baAllowed, 0.0001) // allowed rates come from pitcher-team
+        assertEquals(0.231, t.estBaAllowed, 0.0001)
+        assertEquals(0.29, t.estWobaAllowed, 0.0001)
+        assertEquals(6100, t.paAllowed)
     }
 }

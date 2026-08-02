@@ -185,9 +185,17 @@ class SavantLeaderboardWrapper(private val restTemplate: RestTemplate) {
                 woba = b?.doubleOrZero("woba") ?: 0.0,
                 estWoba = b?.doubleOrZero("est_woba") ?: 0.0,
                 wobaMinusEstWobaDiff = b?.doubleOrZero("est_woba_minus_woba_diff") ?: 0.0,
-                era = p?.doubleOrNull("era"),
-                xEra = p?.doubleOrNull("xera"),
-                eraMinusXEraDiff = p?.doubleOrNull("era_minus_xera_diff"),
+                paAllowed = p?.intOrZero("pa") ?: 0,
+                bipAllowed = p?.intOrZero("bip") ?: 0,
+                baAllowed = p?.doubleOrZero("ba") ?: 0.0,
+                estBaAllowed = p?.doubleOrZero("est_ba") ?: 0.0,
+                baAllowedMinusEstBaAllowedDiff = p?.doubleOrZero("est_ba_minus_ba_diff") ?: 0.0,
+                slgAllowed = p?.doubleOrZero("slg") ?: 0.0,
+                estSlgAllowed = p?.doubleOrZero("est_slg") ?: 0.0,
+                slgAllowedMinusEstSlgAllowedDiff = p?.doubleOrZero("est_slg_minus_slg_diff") ?: 0.0,
+                wobaAllowed = p?.doubleOrZero("woba") ?: 0.0,
+                estWobaAllowed = p?.doubleOrZero("est_woba") ?: 0.0,
+                wobaAllowedMinusEstWobaAllowedDiff = p?.doubleOrZero("est_woba_minus_woba_diff") ?: 0.0,
             )
         }
     }

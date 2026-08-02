@@ -97,7 +97,7 @@ Same as batters, plus ERA vs. xERA.
 *   **Response Body:** List of `SeasonPitcherLine` objects (see [Data Structures](#seasonpitcherline))
 
 ### 11. Get Season Team Leaderboard
-Merges Savant's `batter-team` and `pitcher-team` CSVs by team abbreviation.
+Merges Savant's `batter-team` and `pitcher-team` CSVs by team abbreviation: hitting produced (unsuffixed fields) and hitting allowed (`*Allowed` fields), each with its expected counterpart.
 
 *   **URL:** `/season/{year}/teams`
 *   **Method:** `GET`
@@ -635,7 +635,7 @@ Same shape as `SeasonBatterLine` plus:
 ```
 
 ### SeasonTeamLine
-Batting rates come from Savant's `batter-team` CSV; `era`/`xEra`/`eraMinusXEraDiff` are sourced from the `pitcher-team` CSV and are currently always `null` because that Savant leaderboard does not publish team-level ERA (only the per-pitcher leaderboard does).
+Two sides in one line: the unsuffixed fields are the team's own hitting (Savant `batter-team` CSV), the `*Allowed` fields are what the team's pitching staff gave up (Savant `pitcher-team` CSV). Savant publishes no team-level ERA/xERA on this leaderboard, so the allowed side is expressed with the same BA/SLG/wOBA columns.
 ```json
 {
   "team": "string (e.g. \"Dodgers\")",
@@ -652,9 +652,17 @@ Batting rates come from Savant's `batter-team` CSV; `era`/`xEra`/`eraMinusXEraDi
   "woba": "number",
   "estWoba": "number",
   "wobaMinusEstWobaDiff": "number",
-  "era": "number | null",
-  "xEra": "number | null",
-  "eraMinusXEraDiff": "number | null"
+  "paAllowed": "number",
+  "bipAllowed": "number",
+  "baAllowed": "number",
+  "estBaAllowed": "number",
+  "baAllowedMinusEstBaAllowedDiff": "number",
+  "slgAllowed": "number",
+  "estSlgAllowed": "number",
+  "slgAllowedMinusEstSlgAllowedDiff": "number",
+  "wobaAllowed": "number",
+  "estWobaAllowed": "number",
+  "wobaAllowedMinusEstWobaAllowedDiff": "number"
 }
 ```
 
