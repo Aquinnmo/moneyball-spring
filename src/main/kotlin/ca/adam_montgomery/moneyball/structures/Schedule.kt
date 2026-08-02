@@ -1,5 +1,18 @@
 package ca.adam_montgomery.moneyball.structures
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class SeasonsResponse(
+    val seasons: List<SeasonInfo> = emptyList(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class SeasonInfo(
+    val seasonId: String? = null,
+    val regularSeasonStartDate: String? = null,
+)
+
 data class Schedule (
     val totalItems: Int,
     val totalEvents: Int,
@@ -28,19 +41,21 @@ data class Game(
     val teams: Teams,
     val venue: Venue,
     val gameNumber: Int,
-    val publicFacing: String,
-    val gamedayType: String,
-    val tiebreaker: String,
-    val calendarEventID: String,
-    val seasonDisplay: String,
-    val dayNight: String,
-    val scheduledInnings: Int,
-    val reverseHomeAwayStatus: Boolean,
-    val inningBreakLength: Int,
-    val gamesInSeries: Int,
-    val seriesGameNumber: Int,
-    val seriesDescription: String,
-    val recordSource: String,
+    // Everything below is descriptive only — nothing reads it. Season-wide schedule ranges include
+    // Exhibition/WBC/All-Star entries that omit several of these, so they all default.
+    val publicFacing: String = "",
+    val gamedayType: String = "",
+    val tiebreaker: String = "",
+    val calendarEventID: String = "",
+    val seasonDisplay: String = "",
+    val dayNight: String = "",
+    val scheduledInnings: Int = 9,
+    val reverseHomeAwayStatus: Boolean = false,
+    val inningBreakLength: Int = 0,
+    val gamesInSeries: Int = 0,
+    val seriesGameNumber: Int = 0,
+    val seriesDescription: String = "",
+    val recordSource: String = "",
 )
 
 data class Status(
@@ -61,7 +76,7 @@ data class TeamGameData(
     val team: TeamInfo,
     val leagueRecord: LeagueRecord,
     val splitSquad: Boolean,
-    val seriesNumber: Int,
+    val seriesNumber: Int = 0, // absent on Exhibition/WBC entries (gameType "E") in a season-wide schedule range
 )
 
 data class TeamInfo(

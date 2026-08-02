@@ -5,9 +5,19 @@ import org.springframework.boot.test.context.SpringBootTest
 
 import ca.adam_montgomery.moneyball.structures.*
 import org.junit.jupiter.api.Assertions.*
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.jdbc.datasource.DriverManagerDataSource
 import org.springframework.web.client.RestTemplate
+import tools.jackson.databind.json.JsonMapper
 
-@SpringBootTest
+private fun testApiInterface() = APIInterface(
+    StatsApiWrapper(RestTemplate()),
+    StatcastWrapper(RestTemplate()),
+    GameRepository(JdbcTemplate(DriverManagerDataSource("jdbc:postgresql://unused:5432/unused")), JsonMapper.builder().build()),
+    SavantLeaderboardWrapper(RestTemplate()),
+)
+
+@SpringBootTest(properties = ["spring.sql.init.mode=never"])
 class MoneyballApplicationTests {
 
 	@Test
@@ -16,7 +26,7 @@ class MoneyballApplicationTests {
 
     @Test
     fun `parsed games use official date and parsed UTC start time`() {
-        val api = APIInterface(StatsApiWrapper(RestTemplate()), StatcastWrapper(RestTemplate()))
+        val api = testApiInterface()
         val schedule = Schedule(
             totalItems = 1,
             totalEvents = 0,

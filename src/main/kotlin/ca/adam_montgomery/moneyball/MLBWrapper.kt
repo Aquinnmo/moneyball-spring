@@ -12,6 +12,9 @@ import org.springframework.http.HttpMethod
 import org.apache.commons.csv.CSVRecord
 import kotlin.math.ceil
 import kotlin.text.toInt
+import java.time.Duration
+import java.time.Instant
+import java.util.concurrent.ConcurrentHashMap
 
 private const val STATS_API_URL = "https://statsapi.mlb.com/api/"
 private const val STATCAST_BASE_URL = "https://baseballsavant.mlb.com/"
@@ -35,9 +38,20 @@ class StatsApiWrapper(private val restTemplate: RestTemplate) {
         return restTemplate.getForObject(url, Schedule::class.java)
     }
 
+    fun getSchedule(startDate: String, endDate: String): Schedule? {
+        val url = "${STATS_API_URL}v1/schedule?sportId=1&startDate=$startDate&endDate=$endDate"
+        return restTemplate.getForObject(url, Schedule::class.java)
+    }
+
     fun getGame(gamePk: Int): BasicGame? {
         val url = "${STATS_API_URL}v1.1/game/${gamePk}/feed/live"
         return restTemplate.getForObject(url, BasicGame::class.java)
+    }
+
+    fun getSeasonStartDate(year: Int): String? {
+        val url = "${STATS_API_URL}v1/seasons/$year?sportId=1"
+        val resp = restTemplate.getForObject(url, SeasonsResponse::class.java)
+        return resp?.seasons?.firstOrNull()?.regularSeasonStartDate
     }
 }
 
@@ -96,6 +110,132 @@ class StatcastWrapper(private val restTemplate: RestTemplate) {
 
         return pitchData
     }
+}
+
+/**
+ * Season-long expected-vs-actual leaderboards straight from Baseball Savant's precomputed CSV
+ * (no crawling). Cached per (type, year, min) for 6h since these change slowly intra-day.
+ */
+@Service
+class SavantLeaderboardWrapper(private val restTemplate: RestTemplate) {
+    private val cache = ConcurrentHashMap<String, Pair<Instant, Any>>()
+    private val cacheTtl = Duration.ofHours(6)
+
+    fun batters(year: Int, min: String = "q"): List<SeasonBatterLine> =
+        cached("batter:$year:$min") { parseBatterCsv(fetchCsv("batter", year, min), year) }
+
+    fun pitchers(year: Int, min: String = "q"): List<SeasonPitcherLine> =
+        cached("pitcher:$year:$min") { parsePitcherCsv(fetchCsv("pitcher", year, min), year) }
+
+    fun teams(year: Int, min: String = "q"): List<SeasonTeamLine> =
+        cached("team:$year:$min") {
+            parseTeamCsv(fetchCsv("batter-team", year, min), fetchCsv("pitcher-team", year, min), year)
+        }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T : Any> cached(key: String, fetch: () -> T): T {
+        val hit = cache[key]
+        if (hit != null && Duration.between(hit.first, Instant.now()) < cacheTtl) {
+            return hit.second as T
+        }
+        val result = fetch()
+        cache[key] = Instant.now() to result
+        return result
+    }
+
+    private fun fetchCsv(type: String, year: Int, min: String): String {
+        val url = "${STATCAST_BASE_URL}leaderboard/expected_statistics" +
+            "?type=$type&year=$year&position=&team=&filterType=bip&min=$min&csv=true"
+        return restTemplate.getForObject(url, String::class.java) ?: ""
+    }
+
+    private fun records(csvBody: String): List<CSVRecord> {
+        if (csvBody.isBlank()) return emptyList()
+        val cleaned = csvBody.removePrefix("﻿")
+        return CSVFormat.DEFAULT.withFirstRecordAsHeader()
+            .withIgnoreHeaderCase().withTrim().parse(cleaned.reader())
+            .records
+    }
+
+    fun parseBatterCsv(csvBody: String, year: Int): List<SeasonBatterLine> =
+        records(csvBody).map { it.toBatterLine(year) }
+
+    fun parsePitcherCsv(csvBody: String, year: Int): List<SeasonPitcherLine> =
+        records(csvBody).map { it.toPitcherLine(year) }
+
+    fun parseTeamCsv(batterCsvBody: String, pitcherCsvBody: String, year: Int): List<SeasonTeamLine> {
+        val batting = records(batterCsvBody).associateBy { it.stringOrNull("team_id") }
+        val pitching = records(pitcherCsvBody).associateBy { it.stringOrNull("team_id") }
+        val teamIds = (batting.keys + pitching.keys).filterNotNull().distinct()
+        return teamIds.map { teamId ->
+            val b = batting[teamId]
+            val p = pitching[teamId]
+            SeasonTeamLine(
+                team = b?.stringOrNull("team") ?: p?.stringOrNull("team") ?: "",
+                teamAbbreviation = teamId,
+                year = year,
+                pa = b?.intOrZero("pa") ?: 0,
+                bip = b?.intOrZero("bip") ?: 0,
+                ba = b?.doubleOrZero("ba") ?: 0.0,
+                estBa = b?.doubleOrZero("est_ba") ?: 0.0,
+                baMinusEstBaDiff = b?.doubleOrZero("est_ba_minus_ba_diff") ?: 0.0,
+                slg = b?.doubleOrZero("slg") ?: 0.0,
+                estSlg = b?.doubleOrZero("est_slg") ?: 0.0,
+                slgMinusEstSlgDiff = b?.doubleOrZero("est_slg_minus_slg_diff") ?: 0.0,
+                woba = b?.doubleOrZero("woba") ?: 0.0,
+                estWoba = b?.doubleOrZero("est_woba") ?: 0.0,
+                wobaMinusEstWobaDiff = b?.doubleOrZero("est_woba_minus_woba_diff") ?: 0.0,
+                paAllowed = p?.intOrZero("pa") ?: 0,
+                bipAllowed = p?.intOrZero("bip") ?: 0,
+                baAllowed = p?.doubleOrZero("ba") ?: 0.0,
+                estBaAllowed = p?.doubleOrZero("est_ba") ?: 0.0,
+                baAllowedMinusEstBaAllowedDiff = p?.doubleOrZero("est_ba_minus_ba_diff") ?: 0.0,
+                slgAllowed = p?.doubleOrZero("slg") ?: 0.0,
+                estSlgAllowed = p?.doubleOrZero("est_slg") ?: 0.0,
+                slgAllowedMinusEstSlgAllowedDiff = p?.doubleOrZero("est_slg_minus_slg_diff") ?: 0.0,
+                wobaAllowed = p?.doubleOrZero("woba") ?: 0.0,
+                estWobaAllowed = p?.doubleOrZero("est_woba") ?: 0.0,
+                wobaAllowedMinusEstWobaAllowedDiff = p?.doubleOrZero("est_woba_minus_woba_diff") ?: 0.0,
+            )
+        }
+    }
+
+    private fun CSVRecord.toBatterLine(year: Int) = SeasonBatterLine(
+        playerId = intOrZero("player_id"),
+        name = stringOrNull("last_name, first_name") ?: "",
+        year = year,
+        pa = intOrZero("pa"),
+        bip = intOrZero("bip"),
+        ba = doubleOrZero("ba"),
+        estBa = doubleOrZero("est_ba"),
+        baMinusEstBaDiff = doubleOrZero("est_ba_minus_ba_diff"),
+        slg = doubleOrZero("slg"),
+        estSlg = doubleOrZero("est_slg"),
+        slgMinusEstSlgDiff = doubleOrZero("est_slg_minus_slg_diff"),
+        woba = doubleOrZero("woba"),
+        estWoba = doubleOrZero("est_woba"),
+        wobaMinusEstWobaDiff = doubleOrZero("est_woba_minus_woba_diff"),
+    )
+
+    private fun CSVRecord.toPitcherLine(year: Int) = SeasonPitcherLine(
+        playerId = intOrZero("player_id"),
+        name = stringOrNull("last_name, first_name") ?: "",
+        year = year,
+        pa = intOrZero("pa"),
+        bip = intOrZero("bip"),
+        ba = doubleOrZero("ba"),
+        estBa = doubleOrZero("est_ba"),
+        baMinusEstBaDiff = doubleOrZero("est_ba_minus_ba_diff"),
+        slg = doubleOrZero("slg"),
+        estSlg = doubleOrZero("est_slg"),
+        slgMinusEstSlgDiff = doubleOrZero("est_slg_minus_slg_diff"),
+        woba = doubleOrZero("woba"),
+        estWoba = doubleOrZero("est_woba"),
+        wobaMinusEstWobaDiff = doubleOrZero("est_woba_minus_woba_diff"),
+        era = doubleOrZero("era"),
+        xEra = doubleOrZero("xera"),
+        eraMinusXEraDiff = doubleOrZero("era_minus_xera_diff"),
+    )
 }
 
 data class Pitch(

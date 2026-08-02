@@ -1,9 +1,31 @@
 services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-moneyball}
+      - POSTGRES_USER=${POSTGRES_USER:-moneyball}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-moneyball} -d ${POSTGRES_DB:-moneyball}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
   app:
     image: ghcr.io/aquinnmo/moneyball-spring:latest
     restart: unless-stopped
     expose:
       - "8080"
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgres:5432/${POSTGRES_DB:-moneyball}
+      - SPRING_DATASOURCE_USERNAME=${POSTGRES_USER:-moneyball}
+      - SPRING_DATASOURCE_PASSWORD=${POSTGRES_PASSWORD}
+    depends_on:
+      postgres:
+        condition: service_healthy
 
   cloudflared:
     image: cloudflare/cloudflared:latest
@@ -13,3 +35,6 @@ services:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN}
     depends_on:
       - app
+
+volumes:
+  pgdata:
