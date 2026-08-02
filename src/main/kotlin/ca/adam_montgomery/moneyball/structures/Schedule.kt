@@ -74,7 +74,7 @@ data class TeamGameData(
     val team: TeamInfo,
     val leagueRecord: LeagueRecord,
     val splitSquad: Boolean,
-    val seriesNumber: Int,
+    val seriesNumber: Int = 0, // absent on Exhibition/WBC entries (gameType "E") in a season-wide schedule range
 )
 
 data class TeamInfo(
