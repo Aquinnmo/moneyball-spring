@@ -35,9 +35,20 @@ class StatsApiWrapper(private val restTemplate: RestTemplate) {
         return restTemplate.getForObject(url, Schedule::class.java)
     }
 
+    fun getSchedule(startDate: String, endDate: String): Schedule? {
+        val url = "${STATS_API_URL}v1/schedule?sportId=1&startDate=$startDate&endDate=$endDate"
+        return restTemplate.getForObject(url, Schedule::class.java)
+    }
+
     fun getGame(gamePk: Int): BasicGame? {
         val url = "${STATS_API_URL}v1.1/game/${gamePk}/feed/live"
         return restTemplate.getForObject(url, BasicGame::class.java)
+    }
+
+    fun getSeasonStartDate(year: Int): String? {
+        val url = "${STATS_API_URL}v1/seasons/$year?sportId=1"
+        val resp = restTemplate.getForObject(url, SeasonsResponse::class.java)
+        return resp?.seasons?.firstOrNull()?.regularSeasonStartDate
     }
 }
 

@@ -1,5 +1,18 @@
 package ca.adam_montgomery.moneyball.structures
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class SeasonsResponse(
+    val seasons: List<SeasonInfo> = emptyList(),
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+data class SeasonInfo(
+    val seasonId: String? = null,
+    val regularSeasonStartDate: String? = null,
+)
+
 data class Schedule (
     val totalItems: Int,
     val totalEvents: Int,

@@ -7,7 +7,7 @@ import ca.adam_montgomery.moneyball.structures.*
 import org.junit.jupiter.api.Assertions.*
 import org.springframework.web.client.RestTemplate
 
-@SpringBootTest
+@SpringBootTest(properties = ["spring.sql.init.mode=never"])
 class MoneyballApplicationTests {
 
 	@Test
