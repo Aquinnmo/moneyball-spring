@@ -16,6 +16,7 @@ mkdir moneyball-deploy && cd moneyball-deploy
 curl -O https://raw.githubusercontent.com/Aquinnmo/moneyball-spring/main/docker-compose.yml
 curl -O https://raw.githubusercontent.com/Aquinnmo/moneyball-spring/main/.env.example
 ```
+`docker-compose.dev.yml` in the repo is for local development only (a lone Postgres with a published host port) — it is not needed on the Pi and should not be copied here.
 
 ## 3. Create the Cloudflare Tunnel
 In the Cloudflare dashboard: **Zero Trust → Networks → Tunnels**

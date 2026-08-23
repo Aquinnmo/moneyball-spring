@@ -696,7 +696,7 @@ Raw data from Baseball Savant.
 The API allows cross-origin requests from:
 *   `https://adam-montgomery.ca`
 *   `http://localhost:5173`
-*   `https://aquinnmo.github.io`
+*   `https://moneyball.adam-montgomery.ca`
 
 Allowed methods: `GET`, `POST`, `PUT`, `DELETE`, `OPTIONS`.
 Allowed headers: `Authorization`, `Content-Type`.

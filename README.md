@@ -19,10 +19,21 @@ This is a standard Gradle project. Use the provided wrapper commands in your ter
 ./gradlew build
 ```
 
+**Local development database (required before running the app):**
+
+The app talks to Postgres on boot — it runs `schema.sql` at startup (`spring.sql.init.mode=always`), so the context fails to start without a database (`Connection to localhost:5432 refused`). Start Docker Desktop, then:
+```bash
+docker compose -f docker-compose.dev.yml up -d
+```
+This runs `postgres:17-alpine` on host port `5432` with database/user/password all `moneyball` — the same values `application.properties` falls back to, so no configuration is needed on the app side. (Point somewhere else with `SPRING_DATASOURCE_URL`/`_USERNAME`/`_PASSWORD` if you prefer your own Postgres.) The schema is created automatically on first boot and is idempotent.
+
+Stop it with `docker compose -f docker-compose.dev.yml down`, adding `-v` to wipe the `pgdata-dev` volume for a clean slate.
+
 **To start the local development server (runs on `http://localhost:8080/`):**
 ```bash
-./gradlew bootRun
+INGEST_ENABLED=false ./gradlew bootRun
 ```
+`INGEST_ENABLED=false` matters locally: `IngestionService` defaults to enabled and kicks off a full-season backfill on startup (~5.5 hours of throttled MLB/Savant calls). Set the same environment variable in your IntelliJ run configuration. Leave it unset only when you actually want your local database populated.
 
 ### 2.1 Docker Deployment
 

@@ -7,8 +7,6 @@ import ca.adam_montgomery.moneyball.structures.SeasonBatterLine
 import ca.adam_montgomery.moneyball.structures.SeasonPitcherLine
 import ca.adam_montgomery.moneyball.structures.SeasonTeamLine
 import ca.adam_montgomery.moneyball.structures.StatcastGame
-import ca.adam_montgomery.moneyball.structures.Team
-import ca.adam_montgomery.moneyball.structures.TeamWrapper
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.boot.autoconfigure.SpringBootApplication
 import org.springframework.boot.runApplication
@@ -38,7 +36,7 @@ class CorsConfig : WebMvcConfigurer {
 			.allowedOrigins(
 				"https://adam-montgomery.ca",
 				"http://localhost:5173",
-				"https://aquinnmo.github.io",
+				"https://moneyball.adam-montgomery.ca",
 			)
 			.allowedMethods("HEAD", "GET", "POST", "PUT", "DELETE", "OPTIONS")
 			.allowedHeaders("Authorization", "Content-Type")

@@ -1,0 +1,24 @@
+# Local development database only — NOT used for deployment (see docker-compose.yml / DEPLOY.md).
+# Publishes 5432 on the host so `./gradlew bootRun` and IntelliJ runs can reach it, and defaults
+# to the same credentials application.properties falls back to, so no .env or env vars are needed.
+#   docker compose -f docker-compose.dev.yml up -d
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-moneyball}
+      - POSTGRES_USER=${POSTGRES_USER:-moneyball}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-moneyball}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata-dev:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-moneyball} -d ${POSTGRES_DB:-moneyball}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata-dev:
